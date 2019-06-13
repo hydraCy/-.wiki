@@ -1,7 +1,6 @@
 # 交接文档
 ## 硬件钱包
-### 基本逻辑
-#### 连接
+### 连接
 通过关键字搜索附近开启的蓝牙设备，关键字为WOOKONG BIO 当搜索到设备时候调用连接方法，搜索超时时间为15s
 ###### 扫描方法
 ``` objectivec
@@ -32,7 +31,35 @@
 ``` objectivec
      int iRtn = PAEW_GenerateSeed_CheckMnes(ppPAEWContext, devIdx, (const unsigned char *)[pbMneWordStr UTF8String], pbMneWordStr.length);
 ```
+#### 初始化并且生成好助记词
+  通过下面方法可以获取BTC ETH地址以及EOS公钥,传入对应参数，bAddress为地址
+``` objectivec
+     iRtn = PAEW_DeriveTradeAddress(ppPAEWContext, devIdx, PAEW_COIN_TYPE_BTC, puiDerivePathBTC, sizeof(puiDerivePathBTC)/sizeof(puiDerivePathBTC[0]));
+     iRtn = PAEW_GetTradeAddress(ppPAEWContext, devIdx, PAEW_COIN_TYPE_BTC, showOnScreen, bAddress, &nAddressLen);
+``` 
 #### 其他设备
+  这里指从未连接过得设备，如果该设备未初始化，则走连接流程，如果该设备已经初始化过，需要验证该设备PIN码才能进入下一步
+#### 设备断开回调
+  下面方法分别为电池状态回调，设备异常断开回调，第二个方法只有在未正常调用断开连接方法，如设备长时间未操作，设备电量不足。这时候在进行重设密码，重设指纹，格式化等操作会提示错误信息
+``` objectivec
+int BatteryCallback(const int nBatterySource, const int nBatteryState)
+{
+    NSLog(@"current battery source is: %d, current battery state is: 0x%X", nBatterySource, nBatteryState);
+    return PAEW_RET_SUCCESS;
+}
+
+int DisconnectedCallback(const int status, const char *description)
+{
+    NSLog(@"device has disconnected already, status code is: %d, detail is: %s", status, description);
+    [HardwareManger shareInstance].isDisconnected = YES;
+    return PAEW_RET_SUCCESS;
+}
+``` 
+
+### 硬件钱包类管理 HardwareService
+  用于管理硬件设备，储存了卡的序列号 以太坊地址 比特币地址 Eos公钥。当设备成功连接时，写入序列号，当助记词成功初始化时，写入比特币和以太坊钱包，EOS公钥会在EOS主页写入。由于比特币的签名问题，如果这个硬件钱包不是在我们钱包初始化的话，不会写入比特币钱包，会在点击时要求导入助记词。
+
+  
 
 
 
