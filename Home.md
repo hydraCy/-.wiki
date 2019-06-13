@@ -55,6 +55,24 @@ int DisconnectedCallback(const int status, const char *description)
     return PAEW_RET_SUCCESS;
 }
 ``` 
+#### 设备断开连接方法
+  该方法为手动断开连接
+``` objectivec
+     iRtn = PAEW_FreeContext(ppPAEWContext);
+```
+#### 按键确认
+ 当设备进行修改PIN码、格式化、初始化输入PIN码时需要按卡右上角的物理按键。三种情况下会同意调起HardWareConfirmViewController页面，使用block形式进行回调，返回是否进行物理按键确认
+``` objectivec
+  int initState = PAEW_ChangePIN_Input_Ex(ppPAEWContext, devIdx, [self.oldPassword UTF8String], [self.password UTF8String], PutState_Callback, NULL);
+  iRtn = PAEW_Format_Ex(ppPAEWContext, devIdx, PutState_Callback, NULL);
+  int initState = PAEW_InitPIN_Ex(ppPAEWContext, devIdx, [self.password UTF8String], PutState_Callback, NULL);
+```
+### 交易
+ 硬件钱包交易原理为，将我们构造的交易体通过调用SDK方法进行签名，签名后重新构造交易体。签名同样需要进行物理按键确认。签名阶段硬件钱包一直在等待设备签名成功。当指纹出错多次后，回切入密码验证
+``` objectivec
+ iRtn = PAEW_EOS_GetSignResult(ppPAEWContext, devIdx, authType, pbTXSig, &pnTXSigLen);
+ iRtn = PAEW_EOS_GetSignResult(ppPAEWContext, devIdx, authType, pbTXSig, &pnTXSigLen);
+```
 
 ### 硬件钱包类管理 HardwareService
   用于管理硬件设备，储存了卡的序列号 以太坊地址 比特币地址 Eos公钥。当设备成功连接时，写入序列号，当助记词成功初始化时，写入比特币和以太坊钱包，EOS公钥会在EOS主页写入。由于比特币的签名问题，如果这个硬件钱包不是在我们钱包初始化的话，不会写入比特币钱包，会在点击时要求导入助记词。
